@@ -47,6 +47,13 @@ look.replaceSync(`
 .card .mute{position:absolute;right:3%;bottom:3%;width:48px;height:48px}`);
 customElements.whenDefined("bolna-widget").then(() => { call.shadowRoot.adoptedStyleSheets = [look]; });
 
+// Fast repeat taps would each start a paid call, so ignore taps within 2 seconds of the last one.
+let lastTap = -2000;
+orb.addEventListener("click", e => {
+  if (e.composedPath().some(n => n.classList?.contains("mute"))) return;
+  if (e.timeStamp - lastTap < 2000) e.stopPropagation(); else lastTap = e.timeStamp;
+}, true);
+
 new MutationObserver(() => orb.classList.toggle("live", call.dataset.phase === "active")).observe(call, { attributeFilter: ["data-phase"] });
 
 const gl = canvas.getContext("webgl", { alpha: true, premultipliedAlpha: true });
