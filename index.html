@@ -4,15 +4,87 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Talk to the voice agent</title>
-<style>body{font-family:system-ui,sans-serif;max-width:32rem;margin:3rem auto;padding:0 1rem;line-height:1.5}</style>
+<meta name="theme-color" content="#03050f">
+<title>Talk to Priya | IndiGo rebooking case study</title>
+<style>
+*{box-sizing:border-box;margin:0}
+body{min-height:100svh;display:flex;flex-direction:column;background:radial-gradient(ellipse 70% 45% at 50% 42%,#101a52 0,#060a22 55%,#03050f 100%) #03050f;color:#fff;font:1rem/1.5 "Avenir Next","Nunito Sans",system-ui,sans-serif;padding:1.5rem 1.25rem}
+main{flex:1;width:100%;max-width:60rem;margin:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+h1{font-size:clamp(1.75rem,5vw,3rem);line-height:1.15;font-weight:600;text-wrap:balance}
+.tag{margin-bottom:.75rem;color:#c3ccff}
+.lead{margin-top:.75rem;color:#c3ccff;max-width:34rem;text-wrap:balance}
+canvas{display:block;width:100vw;max-width:72rem;height:clamp(11rem,34svh,20rem);margin:.5rem 0}
+bolna-widget{display:block;min-height:5rem}
+#status{margin-top:.75rem;color:#c3ccff;min-height:1.5rem}
+dl{margin-top:1.5rem;display:grid;grid-template-columns:repeat(3,1fr);gap:.5rem 2.5rem;text-align:left}
+dt{color:#c3ccff;font-size:.9rem}
+dd{font-weight:600}
+footer{margin-top:2rem;text-align:center;text-wrap:balance;color:#a9b3e6;font-size:.875rem}
+@media(max-width:40rem){dl{grid-template-columns:1fr;gap:.75rem;text-align:center}}
+</style>
 </head>
 <body>
 <main>
-<h1>Talk to the voice agent</h1>
-<p>Click the button, allow the microphone and speak. Click it again to end the call.</p>
-<bolna-widget agent-id="5641af44-6ba7-4fc2-bb05-c41d211a980d" public-key="pk_d1eec7b3e5331b5c3878c6e16754955b" variant="card" heading="Start call" subheading="IndiGo flight rebooking (mock)"></bolna-widget>
+<p class="tag">Student demo with mock data</p>
+<h1>Priya rebooks cancelled IndiGo flights by voice</h1>
+<p class="lead">Start the call, allow the microphone and speak. She can move you to another flight or refund you.</p>
+<canvas aria-hidden="true"></canvas>
+<bolna-widget agent-id="5641af44-6ba7-4fc2-bb05-c41d211a980d" public-key="pk_d1eec7b3e5331b5c3878c6e16754955b" variant="card" theme="dark" color="#2B3A9B" heading="Start call" subheading="Talk to Priya, AI assistant"></bolna-widget>
+<p id="status" role="status">Use one of these test passengers. Please don't give real booking details.</p>
+<dl>
+<div><dt>Rebook a flight</dt><dd>S B 7 K 2 P, Sharma</dd></div>
+<div><dt>One flight is full</dt><dd>S B 8 M 4 Q, Gupta</dd></div>
+<div><dt>Get a refund</dt><dd>S B 3 D 6 W, Das</dd></div>
+</dl>
 </main>
+<footer>Student case study by Prithvi Patil with mock data. Not an IndiGo website, and not affiliated with or endorsed by IndiGo.</footer>
+<script>
+const c = document.querySelector("canvas"), g = c.getContext("2d");
+const still = matchMedia("(prefers-reduced-motion: reduce)");
+let live = false, level = .45, w, h;
+
+function draw(ms) {
+  const t = still.matches ? 2 : ms / 1000, mid = h * .55;
+  level += ((live ? 1 : .45) - level) * .04;
+  g.clearRect(0, 0, w, h);
+  const line = g.createLinearGradient(0, 0, w, 0);
+  line.addColorStop(0, "#2b3a9b00"); line.addColorStop(.5, "#8fa2ff"); line.addColorStop(1, "#2b3a9b00");
+  g.fillStyle = line; g.fillRect(0, mid - .5, w, 1);
+  g.shadowColor = "#4a63ff"; g.shadowBlur = 10;
+  const span = Math.min(w * .86, 860), x0 = (w - span) / 2;
+  for (let x = 0; x < span; x += 5) {
+    const p = x / span;
+    const packets = Math.abs(Math.sin(p * Math.PI * 5 + Math.sin(t * .5) * .6));
+    const peak = .35 + .65 * Math.exp(-(((p - .5) / .1) ** 2));
+    const flicker = .75 + .25 * Math.sin(p * 90 + t * (live ? 9 : 3));
+    const a = mid * .92 * level * Math.sin(p * Math.PI) * packets * peak * flicker;
+    g.fillStyle = `hsl(${232 - packets * 14} 100% ${62 + packets * 22}%)`;
+    g.fillRect(x0 + x, mid - a, 2, a);
+    g.globalAlpha = .4; g.fillRect(x0 + x, mid, 2, a * .75); g.globalAlpha = 1;
+  }
+  g.shadowBlur = 0;
+}
+function size() {
+  const d = devicePixelRatio || 1;
+  w = c.clientWidth; h = c.clientHeight;
+  c.width = w * d; c.height = h * d; g.setTransform(d, 0, 0, d, 0, 0);
+  draw(performance.now());
+}
+function loop(ms) { draw(ms); if (!still.matches) requestAnimationFrame(loop); }
+addEventListener("resize", size); size(); requestAnimationFrame(loop);
+still.addEventListener("change", () => requestAnimationFrame(loop));
+
+const call = document.querySelector("bolna-widget"), status = document.getElementById("status");
+customElements.whenDefined("bolna-widget").then(() => {
+  // Cosmetic only: Bolna's card is grey. If its markup changes, it just stays grey.
+  const css = document.createElement("style");
+  css.textContent = ".card{background:#0d1540!important;border-color:#3d4fc4!important}button:focus-visible{outline:2px solid #fff!important;outline-offset:4px}";
+  call.shadowRoot?.append(css);
+});
+call.addEventListener("call-start", () => { live = true; status.textContent = "You're on the call. Click the button again to hang up."; });
+call.addEventListener("call-end", () => { live = false; status.textContent = "Call ended. You can start another one."; });
+call.addEventListener("error", e => { live = false; status.textContent = e.detail?.code === "microphone_denied" ? "Your microphone is blocked. Allow it in the browser, then try again." : "The call didn't connect. Wait a minute, then try again."; });
+</script>
 <script src="https://cdn.jsdelivr.net/gh/bolna-ai/web-call@v3.2.0/dist/bolna-widget.min.js" async></script>
 </body>
 </html>
